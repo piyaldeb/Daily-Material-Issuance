@@ -20,7 +20,7 @@ The XLSX is parsed and written to Google Sheets. Credentials come from env vars
 import io
 import json
 import os
-from datetime import date
+from datetime import date, datetime
 
 import requests
 
@@ -257,13 +257,27 @@ class OdooClient:
         return resp.content
 
 
+def _cell_to_json_safe(c):
+    """Coerce an openpyxl cell value into something gspread/JSON can serialize."""
+    if c is None:
+        return ""
+    if isinstance(c, datetime):
+        # Drop the time part if it's midnight (date-only columns export as datetime).
+        if c.hour == c.minute == c.second == c.microsecond == 0:
+            return c.date().isoformat()
+        return c.isoformat(sep=" ")
+    if isinstance(c, date):
+        return c.isoformat()
+    return c
+
+
 def xlsx_to_rows(xlsx_bytes):
     """Parse the exported .xlsx into a list of rows (list of cell values)."""
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), read_only=True, data_only=True)
     ws = wb.active
     rows = []
     for row in ws.iter_rows(values_only=True):
-        rows.append(["" if c is None else c for c in row])
+        rows.append([_cell_to_json_safe(c) for c in row])
     wb.close()
     return rows
 
