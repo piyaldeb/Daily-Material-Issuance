@@ -1,0 +1,37 @@
+name: Daily Stock Report to Google Sheet
+
+on:
+  schedule:
+    # Asia/Dhaka is UTC+6 (no DST).
+    - cron: "0 4 * * *"   # 10:00 AM Bangladesh time
+    - cron: "0 5 * * *"   # 11:00 AM Bangladesh time
+  workflow_dispatch: {}  # allow manual runs from the Actions tab
+
+jobs:
+  download-stock-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download stock report and push to Google Sheet
+        env:
+          ODOO_URL: ${{ secrets.ODOO_URL }}
+          ODOO_DB: ${{ secrets.ODOO_DB }}
+          ODOO_USERNAME: ${{ secrets.ODOO_USERNAME }}
+          ODOO_PASSWORD: ${{ secrets.ODOO_PASSWORD }}
+          GOOGLE_SHEET_CRED_JSON: ${{ secrets.GOOGLE_SHEET_CRED_JSON }}
+          # Optional: override the default spreadsheet id if needed
+          # SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+        run: python download_stock_report.py
